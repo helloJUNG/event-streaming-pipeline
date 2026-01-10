@@ -26,3 +26,22 @@ Spring(Java) Producer와 Python Consumer를 분리하여
 ---
 
 ## Repository Structure
+
+
+## 🔗 Local URLs
+
+### API / Docs
+- Swagger UI: http://localhost:8080/swagger-ui/index.html
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+
+### Health / Monitoring (Spring Actuator)
+- Health: http://localhost:8080/actuator/health
+- Info: http://localhost:8080/actuator/info
+- Prometheus: http://localhost:8080/actuator/prometheus
+
+### Kafka
+- Kafka UI: http://localhost:8088
+
+### Datastores
+- PostgreSQL: localhost:5432 (DB: pipeline, user: pipeline, password: pipeline)
+- Redis: localhost:6379
