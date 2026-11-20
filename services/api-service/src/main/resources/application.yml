@@ -6,7 +6,7 @@ spring:
     active: local
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/pipeline
+    url: jdbc:postgresql://localhost:5433/pipeline
     username: pipeline
     password: pipeline
     driver-class-name: org.postgresql.Driver
