@@ -6,7 +6,10 @@ from database import save_event
 
 consumer = Consumer({
     "bootstrap.servers": "localhost:9092",
-    "group.id": "pipeline-consumer",
+    # "group.id": "pipeline-consumer",
+    # "auto.offset.reset": "earliest",
+    # 중복테스트용
+    "group.id": "pipeline-consumer-duplicate-test",
     "auto.offset.reset": "earliest",
     "enable.auto.commit": False,
     "enable.auto.offset.store": False
