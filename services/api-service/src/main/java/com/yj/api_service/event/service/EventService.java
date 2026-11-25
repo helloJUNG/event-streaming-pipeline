@@ -24,6 +24,17 @@ public class EventService {
 
         String eventId = UUID.randomUUID().toString();
 
+        // Kafka Message Key 추출
+        Object orderId = request.payload().get("orderId");
+
+        if (orderId == null) {
+            return CompletableFuture.failedFuture(
+                    new IllegalArgumentException("orderId is required")
+            );
+        }
+
+        String messageKey = orderId.toString();
+
         Map<String, Object> event = Map.of(
                 "id", eventId,
                 "ts", Instant.now().toString(),
@@ -32,6 +43,7 @@ public class EventService {
         );
 
         String message;
+
         try {
             message = objectMapper.writeValueAsString(event);
         } catch (JsonProcessingException e) {
@@ -40,7 +52,7 @@ public class EventService {
 
         return producer.send(
                 KafkaTopics.APP_EVENTS,
-                eventId,
+                messageKey,
                 message
         ).thenApply(result -> eventId);
     }

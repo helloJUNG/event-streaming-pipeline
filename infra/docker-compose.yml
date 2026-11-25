@@ -1,3 +1,4 @@
+
 services:
   postgres:
     image: postgres:16
@@ -8,12 +9,18 @@ services:
       POSTGRES_PASSWORD: pipeline
     ports:
       - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../db/script.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
 
   redis:
     image: redis:7
     container_name: pipeline-redis
     ports:
       - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
 
   kafka:
     image: apache/kafka:3.9.1
@@ -38,6 +45,10 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
 
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: pipeline-kafka-ui
@@ -48,3 +59,8 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: pipeline-kafka:29092
     ports:
       - "8088:8080"
+
+volumes:
+  postgres-data:
+  redis-data:
+  kafka-data:
