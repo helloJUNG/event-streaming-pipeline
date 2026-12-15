@@ -21,6 +21,7 @@ public class EventRedisRepository {
 
     private final StringRedisTemplate redisTemplate;
 
+    //Redis Key 존재 여부 확인
     public boolean isProcessed(UUID eventId) {
 
         try {
@@ -32,6 +33,7 @@ public class EventRedisRepository {
         }
     }
 
+    //처리가 완료된 이벤트의 UUID를 Redis에 등록
     public void markProcessed(UUID eventId) {
 
         try {

@@ -41,12 +41,12 @@ public class KafkaEventConsumer {
 
             log.info("[REDIS][MISS] eventId={}", event.id());
 
-            processed = eventService.process(event);
+            processed = eventService.process(event); // DB 처리 및 Commit
 
-            eventRedisRepository.markProcessed(event.id());
+            eventRedisRepository.markProcessed(event.id()); // Redis Key 등록
         }
 
-        acknowledgment.acknowledge();
+        acknowledgment.acknowledge();  // Kafka ACK
 
         log.info("[KAFKA][ACK] partition={}, offset={}, eventId={}, processed={}", record.partition(), record.offset(), event.id(), processed);
     }
