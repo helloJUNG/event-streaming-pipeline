@@ -1,6 +1,7 @@
 package com.yj.consumer.kafka.consumer;
 
 import com.yj.consumer.event.dto.EventMessage;
+import com.yj.consumer.event.repository.EventRedisRepository;
 import com.yj.consumer.event.service.EventService;
 import com.yj.consumer.kafka.topic.KafkaTopics;
 
@@ -21,6 +22,7 @@ public class KafkaEventConsumer {
 
     private final ObjectMapper objectMapper;
     private final EventService eventService;
+    private final EventRedisRepository eventRedisRepository;
 
     @KafkaListener(topics = KafkaTopics.APP_EVENTS)
     public void consume(ConsumerRecord<String, String> record, Acknowledgment acknowledgment) {
@@ -29,7 +31,20 @@ public class KafkaEventConsumer {
 
         EventMessage event = objectMapper.readValue(record.value(), EventMessage.class);
 
-        boolean processed = eventService.process(event);
+        boolean processed = false;
+
+        if (event.id() != null && eventRedisRepository.isProcessed(event.id())) {
+
+            log.info("[REDIS][HIT] eventId={}", event.id());
+
+        } else {
+
+            log.info("[REDIS][MISS] eventId={}", event.id());
+
+            processed = eventService.process(event);
+
+            eventRedisRepository.markProcessed(event.id());
+        }
 
         acknowledgment.acknowledge();
 
