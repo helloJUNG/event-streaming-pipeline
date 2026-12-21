@@ -23,11 +23,13 @@ public class DlqMessageReader {
 
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
 
+    private static final String GROUP_ID = "dlq-reader";
+
     public Optional<ConsumerRecord<String, String>> findMessage(int partition, long offset) {
 
         TopicPartition topicPartition = new TopicPartition(KafkaTopics.APP_EVENTS_DLQ, partition);
 
-        try (Consumer<String, String> consumer = consumerFactory.createConsumer("dlq-reader")) {
+        try (Consumer<String, String> consumer = consumerFactory.createConsumer(GROUP_ID)) {
 
             consumer.assign(List.of(topicPartition));
 
