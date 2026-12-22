@@ -6,23 +6,42 @@ import com.yj.consumer.dlq.repository.DlqMessageReader;
 import com.yj.consumer.kafka.topic.KafkaTopics;
 import com.yj.consumer.kafka.util.KafkaHeaderUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Headers;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
 
 @Service
-@RequiredArgsConstructor
+@Slf4j
 public class DlqService {
 
     private final DlqMessageReader dlqMessageReader;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final DlqReplayHistoryService historyService;
+    private final ObjectMapper objectMapper;
+    private final Executor historyExecutor;
+
+    public DlqService(DlqMessageReader dlqMessageReader, KafkaTemplate<String, String> kafkaTemplate, DlqReplayHistoryService historyService, ObjectMapper objectMapper, @Qualifier("historyExecutor") Executor historyExecutor) {
+
+        this.dlqMessageReader = dlqMessageReader;
+        this.kafkaTemplate = kafkaTemplate;
+        this.historyService = historyService;
+        this.objectMapper = objectMapper;
+        this.historyExecutor = historyExecutor;
+    }
 
     public DlqMessageResponse findMessage(int partition, long offset) {
 
@@ -66,10 +85,61 @@ public class DlqService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid original topic or partition");
         }
 
-        return kafkaTemplate.send(targetTopic, targetPartition, message.key(), message.value())
-                .thenApply(result ->
-                        new DlqReplayResponse(message.topic(), message.partition(), message.offset(),
-                                result.getRecordMetadata().topic(), result.getRecordMetadata().partition(), result.getRecordMetadata().offset(),
-                                message.key(), "REPUBLISHED"));
+        UUID eventId = extractEventId(message.value());
+
+        // Transaction 1 : PENDING 저장
+        Long replayId = historyService.create(eventId, message);
+
+        CompletableFuture<SendResult<String, String>> future;
+
+        try {
+
+            future = kafkaTemplate.send(targetTopic, targetPartition, message.key(), message.value());
+
+        } catch (RuntimeException ex) {
+
+            // send() 호출 자체에서 예외 발생
+            future = CompletableFuture.failedFuture(ex);
+        }
+
+        return future.handleAsync((result, ex) -> {
+
+            if (ex != null) {
+
+                // Transaction 2 : 발행 실패 이력 저장
+                historyService.fail(replayId, ex.getMessage());
+
+                throw new CompletionException(ex);
+            }
+
+            var metadata = result.getRecordMetadata();
+
+            // Transaction 2 : 발행 성공 이력 저장
+            historyService.complete(replayId, metadata.offset());
+
+            return new DlqReplayResponse(message.topic(), message.partition(), message.offset(), metadata.topic(), metadata.partition(), metadata.offset(), message.key(), "REPUBLISHED");
+
+        }, historyExecutor);
+    }
+
+    private UUID extractEventId(String value) {
+
+        try {
+
+            var node = objectMapper.readTree(value);
+
+            if (node == null || !node.hasNonNull("id")) {
+
+                return null;
+            }
+
+            return UUID.fromString(node.get("id").asText());
+
+        } catch (Exception ex) {
+
+            log.warn("[DLQ][EVENT_ID][EXTRACT_FAIL] message={}", ex.getMessage());
+
+            return null;
+        }
     }
 }
