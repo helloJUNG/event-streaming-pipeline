@@ -1,6 +1,7 @@
 package com.yj.consumer.dlq.service;
 
 import com.yj.consumer.dlq.dto.DlqMessageResponse;
+import com.yj.consumer.dlq.dto.DlqReplayHistoryResponse;
 import com.yj.consumer.dlq.dto.DlqReplayResponse;
 import com.yj.consumer.dlq.repository.DlqMessageReader;
 import com.yj.consumer.kafka.topic.KafkaTopics;
@@ -19,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -120,6 +122,11 @@ public class DlqService {
             return new DlqReplayResponse(message.topic(), message.partition(), message.offset(), metadata.topic(), metadata.partition(), metadata.offset(), message.key(), "REPUBLISHED");
 
         }, historyExecutor);
+    }
+
+    public List<DlqReplayHistoryResponse> findHistory(int partition, long offset) {
+
+        return historyService.findHistory(partition, offset);
     }
 
     private UUID extractEventId(String value) {
