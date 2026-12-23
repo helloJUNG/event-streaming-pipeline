@@ -49,6 +49,7 @@ spring:
 
     listener:
       ack-mode: manual_immediate
+      concurrency: 1
 
 management:
   endpoints:
