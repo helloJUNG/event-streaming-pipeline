@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "partitions": [
+    {
+      "topic": "app-events",
+      "partition": 0,
+      "replicas": [1, 2, 3]
+    },
+    {
+      "topic": "app-events",
+      "partition": 1,
+      "replicas": [2, 3, 1]
+    },
+    {
+      "topic": "app-events",
+      "partition": 2,
+      "replicas": [3, 1, 2]
+    },
+    {
+      "topic": "app-events-dlq",
+      "partition": 0,
+      "replicas": [1, 2, 3]
+    },
+    {
+      "topic": "app-events-dlq",
+      "partition": 1,
+      "replicas": [2, 3, 1]
+    },
+    {
+      "topic": "app-events-dlq",
+      "partition": 2,
+      "replicas": [3, 1, 2]
+    }
+  ]
+}
